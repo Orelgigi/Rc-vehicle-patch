@@ -1,6 +1,12 @@
 # RC Vehicle for Raspberry Pi 5
 
-This patch adds the `rc-vehicle` package to Buildroot. The Raspberry Pi 5 starts the controller at boot, and the operator can access its menu over SSH.
+This patch adds the `rc-vehicle` package to Buildroot. The Raspberry Pi 5
+starts the controller automatically at boot, and the operator can access
+its menu over SSH.
+
+Monit supervises the controller and provides automatic recovery after
+process failures. A successful exit through the controller menu initiates
+an orderly Raspberry Pi shutdown.
 
 ## Source and target
 
@@ -55,15 +61,15 @@ In the course tree, `board/raspberrypi5` links to `board/raspberrypi`. Both path
 | `board/raspberrypi/config_5.txt` | Enables the `pwm-2chan` overlay so GPIO12 controls the drive motor's enable input (ENA) and GPIO13 controls the steering motor's enable input (ENB). |
 | `board/raspberrypi/permissions.txt` | Sets root ownership, restricts `/etc/monitrc` to mode `0600` and makes both startup scripts executable with mode `0755`. |
 
-### Startup, logging and Wi-Fi
+### Startup, shutdown, logging and Wi-Fi
 
 Buildroot copies the contents of `board/raspberrypi/logtel-overlay/etc/` into `/etc/` on the Raspberry Pi.
 
 | Overlay file | Purpose |
 | --- | --- |
 | `init.d/S00rc-logs` | Prepares log directories before syslog-ng starts. A 1 MiB RAM filesystem keeps vehicle logs off the SD card. |
-| `init.d/S30rc-vehicle` | Starts Monit at boot and provides the command that launches the controller in a detached GNU Screen session named `vehicle`. The menu stays available between SSH connections. |
-| `monitrc` | Checks the controller every second. Monit starts it after three consecutive checks without a process and restarts it after two consecutive checks with fewer than three threads. |
+| `init.d/S30rc-vehicle` | Starts Monit at boot and launches the controller in a detached GNU Screen session named `vehicle`. Following a successful controller exit, it requests Monit termination and initiates an orderly Raspberry Pi shutdown using `/sbin/poweroff`. |
+| `monitrc` | Checks the controller every second. Monit starts it after three consecutive checks without a running process and restarts it after two consecutive checks with fewer than three threads. |
 | `syslog-ng.conf` | Routes the controller's `local0` messages to `/run/rc-logs/files/vehicle.log`. It rotates the log at 256 KiB and keeps two archives alongside the active file. |
 | `wpa_supplicant.conf` | Sets the Wi-Fi country code and network priorities so the Pi can automatically connect to a configured network for SSH access. |
 
@@ -91,3 +97,31 @@ screen -r vehicle
 
 To follow the controller log, open a second SSH session and run `tail -f /run/rc-logs/files/vehicle.log`.
 
+## Controller shutdown and recovery
+
+The startup script distinguishes between a successful controller exit
+and an unexpected process failure using the application's exit status.
+
+| Event | System behavior |
+| --- | --- |
+| Stop Vehicle | Both motors stop while the controller remains active. |
+| Successful Exit | The controller releases its hardware resources, Monit is asked to terminate and the Raspberry Pi begins an orderly shutdown. |
+| Unexpected process failure | Monit remains active and automatically relaunches the controller according to its monitoring rules. |
+| Fewer than three threads | Monit restarts the controller after two consecutive failed checks. |
+| SSH disconnection | The controller continues running inside the detached GNU Screen session. |
+
+### Controlled shutdown
+
+1. Select **Stop Vehicle**.
+2. Verify that the vehicle has stopped.
+3. Disconnect motor power.
+4. Save any required vehicle logs.
+5. Select **Exit**.
+6. Wait for the Raspberry Pi to complete its shutdown before
+   disconnecting its power supply.
+
+The shutdown sequence is managed by `S30rc-vehicle` inside the
+GNU Screen session.
+
+```sh
+/usr/bin/rc_vehicle && monit -c /etc/monitrc quit && /sbin/poweroff

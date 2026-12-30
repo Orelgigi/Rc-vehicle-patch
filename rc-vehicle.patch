@@ -33,34 +33,30 @@ index 0000000..cbeccf2
 +esac
 diff --git rpi-buildroot-2026.08/board/raspberrypi/logtel-overlay/etc/init.d/S30rc-vehicle rpi-buildroot-2026.08/board/raspberrypi/logtel-overlay/etc/init.d/S30rc-vehicle
 new file mode 100755
-index 0000000..6dca1c2
+index 0000000..3aa55e9
 --- /dev/null
 +++ rpi-buildroot-2026.08/board/raspberrypi/logtel-overlay/etc/init.d/S30rc-vehicle
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,45 @@
 +#!/bin/sh
 +
 +export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 +export HOME=/root
 +export TERM=xterm
 +
-+FLAG=/run/rc_vehicle.enabled
-+
 +case "$1" in
 +
 +    start)    
-+        touch "$FLAG" || exit 1
 +        exec monit -c /etc/monitrc
 +        ;;
 +
 +    run)
-+        [ -f "$FLAG" ] || exit 0
 +        pidof rc_vehicle >/dev/null && exit 0
 +
 +        exec /usr/bin/screen -dmS vehicle /bin/sh -c '
 +            export TERM=screen
 +            stty rows 24 cols 80 || exit 1
 +
-+            /usr/bin/rc_vehicle && rm -f /run/rc_vehicle.enabled
++            /usr/bin/rc_vehicle &&  monit -c /etc/monitrc quit && /sbin/poweroff
 +        '
 +        ;;
 +
@@ -78,7 +74,6 @@ index 0000000..6dca1c2
 +        ;;
 +
 +    stop)
-+        rm -f "$FLAG"
 +        exec monit -c /etc/monitrc quit
 +        ;;
 +
@@ -89,18 +84,14 @@ index 0000000..6dca1c2
 +esac
 diff --git rpi-buildroot-2026.08/board/raspberrypi/logtel-overlay/etc/monitrc rpi-buildroot-2026.08/board/raspberrypi/logtel-overlay/etc/monitrc
 new file mode 100644
-index 0000000..bce8d32
+index 0000000..2bf0f16
 --- /dev/null
 +++ rpi-buildroot-2026.08/board/raspberrypi/logtel-overlay/etc/monitrc
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,10 @@
 +set daemon 1
 +set log syslog
 +
-+check file vehicle_enabled with path /run/rc_vehicle.enabled
-+    if does not exist then alert
-+
 +check process rc_vehicle matching "^/usr/bin/rc_vehicle$"
-+    depends on vehicle_enabled
 +
 +    start program = "/etc/init.d/S30rc-vehicle run"
 +    stop program = "/etc/init.d/S30rc-vehicle terminate"
