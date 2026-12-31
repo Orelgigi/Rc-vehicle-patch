@@ -13,7 +13,7 @@ an orderly Raspberry Pi shutdown.
 | Component | Source |
 | --- | --- |
 | Buildroot base | [`rpi-buildroot-2026.08.tar.gz` on Google Drive](https://drive.google.com/file/d/1mkgeWH0U-tEYwauwqbapVBqChGY1iXyW/view?usp=sharing) |
-| Controller | [Orelgigi/Rc-vehicle](https://github.com/Orelgigi/Rc-vehicle) · Git tag [`v1.0`](https://github.com/Orelgigi/Rc-vehicle/tree/v1.0) |
+| Controller | [Orelgigi/Rc-vehicle](https://github.com/Orelgigi/Rc-vehicle) · Git tag [`v1.1`](https://github.com/Orelgigi/Rc-vehicle/tree/v1.1) |
 | Target | Raspberry Pi 5 · AArch64 |
 
 The patch was created against the **Buildroot 2026.08 distribution provided at the start of the Embedded Linux course**. Apply it to a fresh copy of the archive linked above. The patch uses the course's `trn_raspberrypi5_defconfig` and `logtel-overlay`.
@@ -49,7 +49,7 @@ rpi-buildroot-2026.08/
 | --- | --- |
 | `package/Config.in` | Makes the controller selectable under **Target packages → Miscellaneous** in Buildroot. |
 | `package/rc-vehicle/Config.in` | Defines `BR2_PACKAGE_RC_VEHICLE` and requires thread support, `libgpiod` for GPIO, `c-periphery` for PWM and `ncurses` for the terminal menu. |
-| `package/rc-vehicle/rc-vehicle.mk` | Fetches `v1.0` from GitHub, cross-compiles the `rc_vehicle` target with Buildroot's compiler and installs it as `/usr/bin/rc_vehicle` in the image. |
+| `package/rc-vehicle/rc-vehicle.mk` | Fetches `v1.1` from GitHub, cross-compiles the `rc_vehicle` target with Buildroot's compiler and installs it as `/usr/bin/rc_vehicle` in the image. |
 
 ### Board and system configuration
 

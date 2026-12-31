@@ -218,11 +218,11 @@ index 0000000..d0d2ce0
 \ No newline at end of file
 diff --git rpi-buildroot-2026.08/package/rc-vehicle/rc-vehicle.mk rpi-buildroot-2026.08/package/rc-vehicle/rc-vehicle.mk
 new file mode 100644
-index 0000000..97082b7
+index 0000000..fa5add9
 --- /dev/null
 +++ rpi-buildroot-2026.08/package/rc-vehicle/rc-vehicle.mk
 @@ -0,0 +1,14 @@
-+RC_VEHICLE_VERSION = v1.0
++RC_VEHICLE_VERSION = v1.1
 +RC_VEHICLE_SITE = https://github.com/Orelgigi/Rc-vehicle.git
 +RC_VEHICLE_SITE_METHOD = git
 +RC_VEHICLE_DEPENDENCIES = libgpiod c-periphery ncurses
